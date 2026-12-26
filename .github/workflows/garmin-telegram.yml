@@ -25,6 +25,9 @@ jobs:
   run:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    permissions:
+      contents: read
+      actions: write # only for the keep-alive step below
     outputs:
       publish: ${{ steps.build.outputs.built }}
     env:
@@ -126,6 +129,16 @@ jobs:
         if: steps.build.outputs.built == 'true'
         with:
           path: _site
+
+      # GitHub switches off scheduled workflows in a public repo after 60 days
+      # without activity (it happened on 5 Dec 2026). Re-enabling the workflow
+      # through the API counts as activity, so each morning run keeps it alive.
+      - name: Keep the schedule alive
+        if: env.SUMMARY == 'true'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/garmin-telegram.yml/enable"
 
       - name: Tell me on Telegram if it failed
         if: failure() && steps.check.outputs.ready == 'true'
