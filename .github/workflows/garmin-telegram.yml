@@ -51,12 +51,10 @@ jobs:
           [ -z "$TELEGRAM_CHAT_ID" ] && missing="$missing TELEGRAM_CHAT_ID"
           if [ -n "$missing" ]; then
             echo "ready=false" >> "$GITHUB_OUTPUT"
-            msg="Missing repository secret(s):$missing. Add them under Settings → Secrets and variables → Actions → Repository secrets (see README)."
-            # A manual run should fail loudly; scheduled runs skip quietly until setup is done.
-            if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-              echo "::error::$msg"; exit 1
-            fi
-            echo "::notice::$msg Skipping."
+            # Fail visibly (GitHub emails failed runs). Skipping quietly hid missing
+            # secrets for months: every run looked green but fetched nothing.
+            echo "::error::Missing repository secret(s):$missing. Add them under Settings → Secrets and variables → Actions → Repository secrets (see README)."
+            exit 1
           else
             echo "ready=true" >> "$GITHUB_OUTPUT"
           fi
